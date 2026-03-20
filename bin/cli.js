@@ -36,9 +36,11 @@ async function loop() {
   spinnerFrame = null;
   draw();
 
-  // Back off if failing repeatedly (max 15s)
-  const pause = Math.min(500 * Math.pow(2, consecutiveFails - 1), 15000);
-  setTimeout(loop, consecutiveFails > 0 ? pause : 500);
+  // Back off if failing repeatedly (max 30s)
+  const pause = consecutiveFails > 0
+    ? Math.min(3000 * Math.pow(2, consecutiveFails - 1), 30000)
+    : 3000;
+  setTimeout(loop, pause);
 }
 
 // Hide cursor
