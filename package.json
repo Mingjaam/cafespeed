@@ -1,6 +1,6 @@
 {
   "name": "cafespeed",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Real-time WiFi speed monitor in your terminal",
   "keywords": [
     "wifi",
