@@ -2,44 +2,56 @@
 
 const https = require('https');
 
-const ENDPOINTS = [
-  { hostname: 'speed.cloudflare.com',   path: '/__down?bytes=100000000' },
-  { hostname: 'proof.ovh.net',          path: '/files/100Mb.dat' },
-  { hostname: 'fsn1-speed.hetzner.com', path: '/100MB.bin' },
-  { hostname: 'ash-speed.hetzner.com',  path: '/100MB.bin' },
-];
-
-function download(endpoint, durationMs, onBytes) {
-  return new Promise((resolve) => {
-    const req = https.get(
-      { ...endpoint, headers: { 'User-Agent': 'Mozilla/5.0' } },
-      (res) => {
-        if (res.statusCode !== 200) { req.destroy(); return resolve(); }
-        res.on('data', (chunk) => onBytes(chunk.length));
-        res.on('end', resolve);
-        res.on('error', resolve);
-      }
-    );
-    req.on('error', resolve);
-    setTimeout(() => { req.destroy(); resolve(); }, durationMs + 1000);
-  });
-}
-
 function measure(durationMs = 3000) {
   return new Promise((resolve, reject) => {
     const start = Date.now();
-    let totalBytes = 0;
+    let bytes = 0;
+    let settled = false;
 
-    ENDPOINTS.forEach((ep) =>
-      download(ep, durationMs, (n) => { totalBytes += n; })
+    function calcMbps() {
+      const elapsed = (Date.now() - start) / 1000;
+      return Math.round((bytes * 8) / (elapsed * 1_000_000) * 10) / 10;
+    }
+
+    function done(val) {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    }
+
+    function fail(err) {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    }
+
+    const req = https.get(
+      {
+        hostname: 'speed.cloudflare.com',
+        path: '/__down?bytes=25000000',
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          req.destroy();
+          return fail(new Error(`HTTP ${res.statusCode}`));
+        }
+        res.on('data', (chunk) => { bytes += chunk.length; });
+        res.on('end', () => done(calcMbps()));
+        res.on('error', () => {
+          bytes > 10000 ? done(calcMbps()) : fail(new Error('stream error'));
+        });
+      }
     );
 
+    req.on('error', () => {
+      bytes > 10000 ? done(calcMbps()) : fail(new Error('request error'));
+    });
+
     setTimeout(() => {
-      const elapsed = (Date.now() - start) / 1000;
-      if (totalBytes < 10000) {
-        reject(new Error('no data — check your connection'));
-      } else {
-        resolve(Math.round((totalBytes * 8) / (elapsed * 1_000_000) * 10) / 10);
+      if (!settled) {
+        bytes > 10000 ? done(calcMbps()) : fail(new Error('timeout'));
+        req.destroy();
       }
     }, durationMs);
   });
