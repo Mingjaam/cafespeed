@@ -61,12 +61,9 @@ function renderChart(data) {
   for (let row = CHART_HEIGHT; row >= 1; row--) {
     const rowVal = Math.round((row / CHART_HEIGHT) * scale);
     const showLabel = row === CHART_HEIGHT || row === Math.round(CHART_HEIGHT / 2) || row === 1;
-    const isAvgRow = row === avgRow && avg > 0;
-    const label = isAvgRow
-      ? chalk.gray('▸' + String(Math.round(avg)).padStart(4) + ' ┤  ')
-      : showLabel
-        ? chalk.gray(String(rowVal).padStart(5) + ' ┤  ')
-        : chalk.gray('      ┤  ');
+    const label = showLabel
+      ? chalk.gray(String(rowVal).padStart(5) + ' ┤  ')
+      : chalk.gray('      ┤  ');
 
     let bars = '';
     for (const speed of visible) {
