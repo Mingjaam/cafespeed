@@ -7,6 +7,7 @@ const { render } = require('../src/render');
 const measurements = [];
 let spinnerFrame = null;
 let spinnerInterval = null;
+let consecutiveFails = 0;
 
 function draw() {
   process.stdout.write('\x1B[2J\x1B[H'); // clear + move cursor to top
@@ -24,8 +25,10 @@ async function loop() {
   try {
     const mbps = await measure(3000);
     measurements.push(mbps);
+    consecutiveFails = 0;
   } catch {
     measurements.push(null);
+    consecutiveFails++;
   }
 
   // Stop spinner
@@ -33,8 +36,9 @@ async function loop() {
   spinnerFrame = null;
   draw();
 
-  // Short pause then next measurement
-  setTimeout(loop, 500);
+  // Back off if failing repeatedly (max 15s)
+  const pause = Math.min(500 * Math.pow(2, consecutiveFails - 1), 15000);
+  setTimeout(loop, consecutiveFails > 0 ? pause : 500);
 }
 
 // Hide cursor
