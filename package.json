@@ -1,14 +1,25 @@
 {
   "name": "cafespeed",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Real-time WiFi speed monitor in your terminal",
-  "keywords": ["wifi", "speed", "network", "cli", "monitor", "terminal", "cafe"],
+  "keywords": [
+    "wifi",
+    "speed",
+    "network",
+    "cli",
+    "monitor",
+    "terminal",
+    "cafe"
+  ],
   "author": "mingjaam",
   "license": "MIT",
   "bin": {
     "cafespeed": "bin/cli.js"
   },
-  "files": ["bin", "src"],
+  "files": [
+    "bin",
+    "src"
+  ],
   "engines": {
     "node": ">=14.0.0"
   },
